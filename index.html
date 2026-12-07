@@ -8,6 +8,7 @@ header{position:sticky;top:0;z-index:5;background:#E3F0FAee;backdrop-filter:blur
 .top{max-width:860px;margin:auto;padding:12px 16px;display:flex;align-items:center;gap:10px;justify-content:space-between}
 .top h1{font-size:18px;margin:0}.top small{color:var(--mut)}
 nav{max-width:860px;margin:auto;display:flex;gap:6px;padding:0 12px 10px;overflow-x:auto}
+@media(max-width:759px){nav{flex-wrap:wrap;overflow:visible;row-gap:8px;padding-bottom:12px}}
 nav button{flex:0 0 auto;background:var(--card);color:var(--mut);border:1px solid var(--line);border-radius:999px;padding:8px 14px;font-size:14px;cursor:pointer}
 nav button.on{background:var(--ac);color:#FFFFFF;border-color:var(--ac);font-weight:600}
 .nva{flex:0 0 auto;background:var(--card);color:var(--mut);border:1px solid var(--line);border-radius:999px;padding:8px 14px;font-size:14px;cursor:pointer;text-decoration:none}
@@ -223,6 +224,27 @@ td,th{overflow-wrap:break-word}
 @media(max-width:640px){
  .scroll table.ct.core th:first-child{width:34%;min-width:0}
 }
+
+/* ---- page width: fill the screen on tablets and desktops ---- */
+.top,nav,main,#cr,#bf{padding-left:16px;padding-right:16px}
+#bf{margin-left:auto;margin-right:auto}
+@media(min-width:760px){
+ .top,nav,main,#cr{max-width:1100px}
+ #bf{max-width:1100px}
+ nav{flex-wrap:wrap;overflow:visible;gap:8px;padding-bottom:12px}
+ main{padding-top:20px;padding-bottom:20px}
+ .card{padding:20px}
+ #cr{padding-top:26px}
+ td,th{padding:9px 11px}
+ :root{--fs:18px}
+}
+@media(min-width:1200px){
+ .top,nav,main,#cr{max-width:1180px}
+ #bf{max-width:1180px}
+ :root{--fs:18.5px}
+}
+
+@media(min-width:760px) and (max-width:1100px){.scroll table.cmpt{font-size:calc(var(--fs)*.82)}.scroll table.cmpt td,.scroll table.cmpt th{padding-left:6px;padding-right:6px}}@media(min-width:760px) and (max-width:899px){.scroll table.cmpt{font-size:calc(var(--fs)*.78)}}
 </style><style>#bf{display:flex;gap:8px;padding:6px 12px 2px}#bf button{flex:1;background:#EDE7FA;color:#474B5D;border:1px solid #C9D2E6;border-radius:10px;padding:8px 10px;font-size:14px;font-weight:600}#bf button:disabled{opacity:.35}</style></head><body>
 <header><div class="top"><h1>Dermaj</h1><small id="sub"></small></div>
 <nav id="nav"></nav></header>
@@ -383,11 +405,12 @@ function canonRow(x){const n=normRow(x);return ROWMAP[n]||n}
 function rowVal(k,r){const d=D[k],want=canonRow(r);
  const pick=function(o){if(!o)return null;for(const key in o){if(canonRow(key)==want){const v=o[key];if(v!=null&&v!=='')return v}}return null};
  const a=pick(d.rs);if(a!==null)return a;
+ const x=(typeof CMPXN!=='undefined'&&CMPXN[k])?CMPXN[k][want]:null;if(x)return x;
  const b=pick(d.rows);if(b!==null)return b;
  return ''}
-function cmp(g){CGSET=null;if(g)CG=g;const ks=DISS.filter(k=>D[k].g==CG);const rows=GK[CG];
+function cmp(g){CGSET=null;if(g)CG=g;const ks=cmpOrder(DISS.filter(k=>D[k].g==CG));const rows=GK[CG];
  $('#app').innerHTML=`<div class="card"><h2>Compare</h2><div class="chips">${GKEYS.map(g=>`<span class="chip ${CG==g?'on':''}" onclick="cmp('${g}')">${GN[g]}</span>`).join('')}</div></div>
- <div class="scroll"><table><tr><th></th>${ks.map(k=>`<th onclick="openDz('${k}')" style="cursor:pointer;color:var(--ac)">${D[k].n}</th>`).join('')}</tr>
+ <div class="scroll"><table class="cmpt"><tr><th></th>${ks.map(k=>`<th onclick="openDz('${k}')" style="cursor:pointer;color:var(--ac)">${D[k].n}</th>`).join('')}</tr>
  ${rows.map(r=>`<tr><td>${r}</td>${ks.map(k=>`<td>${hl(rowVal(k,r))}</td>`).join('')}</tr>`).join('')}</table></div>`+
  (CG=='paps'?`<div class="card" style="margin-top:14px"><h3>Quick differences</h3><ul class="core">
  <li><b>Psoriasis vs lichen planus:</b> psoriasis = parakeratosis + absent granular layer; LP = hypergranulosis + band infiltrate. Oil drop and pitting vs pterygium.</li>
@@ -446,22 +469,40 @@ function netChips(){
  const msel=`<details class="card" style="margin:8px 0;padding:10px" ${NS.length?'open':''}><summary style="cursor:pointer;font-weight:600">Compare several diseases${NS.length?' ('+NS.length+' picked)':''}</summary>${GKEYS.map(g=>`<div class="src" style="margin-top:8px">${GN[g]}</div><div class="chips">${DISS.filter(k=>D[k].g==g).map(k=>`<span class="pill" style="cursor:pointer;${NS.includes(k)?'background:#7C4EA9;color:#FFFFFF;border-color:#7C4EA9;font-weight:700':''}" onclick="toggleNS('${k}')">${D[k].n}</span>`).join('')}</div>`).join('')}${NS.length?'<br><button class="btn sec" style="padding:8px 12px;font-size:14px" onclick="clearNS()">Clear selection</button>':''}</details>`;
  return chips0+signsel+msel}
 let NSG='';
+function svgWrap(t,max){var w=String(t||'').split(' '),out=[],cur='';w.forEach(function(x){if(!cur)cur=x;else if((cur+' '+x).length<=max)cur+=' '+x;else{out.push(cur);cur=x}});if(cur)out.push(cur);return out.slice(0,3)}
+function svgLines(t,max,x,y,dy){return svgWrap(t,max).map(function(s,i){return '<tspan x="'+x+'" dy="'+(i?dy:0)+'">'+esc(s)+'</tspan>'}).join('')}
+const EDGEL={
+ oral:{lp:'over half',psoriasis:'geographic patches'},
+ atopy:{iv:'with keratosis pilaris',ad:'dry skin'},
+ cornea:{xp:'with ectropion'},
+ ppk:{lam:'present',iv:'mild',eb:'with erosions'},
+ nikolsky:{pem:'positive'},
+ koebner:{psoriasis:'trauma induced'},
+ wheal:{urt:'under 30 minutes'},
+ woods:{eryth:'coral red',tcap:'yellow-green / none',favus:'bluish-white',pv:'bright yellow',tcr:'none'},
+ lnodes:{ped:'cervical',tcap:'behind the ear'},
+ lichenx:{ad:'chronic lesions',lsc:'circumscribed plaque',acd:'with scaling'},
+ dermog:{urt:'wheals in 5-10 min',ad:'white'},
+ pitting:{aa:'with twenty nail dystrophy'},
+ moth:{syp2:'non-cicatricial'},
+ scalcic:{favus:'in chronic infection',tcap:'if treatment delayed',lp:'in lichenopilaris'}
+};
 function netSign(k){NSG=k||'';if(!NSG)return net('all');
  const c=CK[NSG];if(!c)return net('all');
  const col={disease:'#7C4EA9',lookalike:'#6A7186',sign:'#8A5A00',histology:'#7B54C0',treatment:'#15734A',trigger:'#B4232F'};
  const ds=c.d.filter(x=>D[x]);const chips=netChips();
  const legend=`<div class="chips">${Object.entries(col).map(([k2,c2])=>`<span class="pill" style="border-color:${c2};color:${c2}">${TNAME[k2]}</span>`).join('')}</div>`;
- const n=ds.length,R=Math.max(150,Math.min(210,n*22)),W=R*2+300,H=R*2+140,cx=W/2,cy=H/2;
+ const n=ds.length,R=Math.max(190,Math.min(235,n*26)),W=R*2+300,H=R*2+140,cx=W/2,cy=H/2;
  const pos=ds.map((d,i)=>{const a=-Math.PI/2+i*2*Math.PI/n;return {d:d,a:a,x:cx+R*Math.cos(a),y:cy+R*Math.sin(a)}});
  const lab=p=>{const left=Math.cos(p.a)<-0.04,right=Math.cos(p.a)>0.04;return {x:p.x+(left?-12:right?12:0),y:p.y+(left||right?4:(Math.sin(p.a)<0?-14:22)),a:left?'end':right?'start':'middle'}};
- const cl=esc(c.n.length>26?c.n.slice(0,25)+'.':c.n);
- const svg=pos.map(p=>{const l=lab(p);const mx=(cx+p.x)/2,my=(cy+p.y)/2;
+ const cl=esc(c.n);
+ const svg=pos.map(p=>{const l=lab(p);const dx=p.x-cx,dy=p.y-cy,q=.56;const mx=cx+dx*q-dy/R*9,my=cy+dy*q+dx/R*9;const elb=(EDGEL[c.k]&&EDGEL[c.k][p.d])?esc(EDGEL[c.k][p.d]):'';
   return `<line class="e" data-a="${c.k}" data-b="${p.d}" x1="${cx}" y1="${cy}" x2="${p.x}" y2="${p.y}" stroke="#B9C2D6" stroke-width="1.5" pointer-events="none"/><line x1="${cx}" y1="${cy}" x2="${p.x}" y2="${p.y}" stroke="transparent" stroke-width="16" style="cursor:pointer" onclick="netLink('${p.d}','${c.k}')"/>
-  <text x="${mx}" y="${my-5}" text-anchor="middle" style="font-size:12px;fill:#5C6274">${cl}</text>
-  <g class="n" onclick="selNode('${p.d}')"><circle cx="${p.x}" cy="${p.y}" r="18" fill="transparent"/><circle cx="${p.x}" cy="${p.y}" r="9" fill="${col.disease}"/><text x="${l.x}" y="${l.y}" text-anchor="${l.a}" style="font-size:17px">${esc(D[p.d].n.length>20?D[p.d].n.slice(0,19)+".":D[p.d].n)}</text></g>`}).join('');
+  ${elb?'<text x="'+mx+'" y="'+(my-5)+'" text-anchor="middle" style="font-size:12.5px;fill:#4A4F63;paint-order:stroke;stroke:#FFFFFF;stroke-width:3.5px">'+elb+'</text>':''}
+  <g class="n" onclick="selNode('${p.d}')"><circle cx="${p.x}" cy="${p.y}" r="18" fill="transparent"/><circle cx="${p.x}" cy="${p.y}" r="9" fill="${col.disease}"/><text x="${l.x}" y="${l.y}" text-anchor="${l.a}" style="font-size:17px">${svgLines(D[p.d].n,18,l.x,l.y,17)}</text></g>`}).join('');
  $('#app').innerHTML=`<div class="card"><h2>Network</h2>${chips}${legend}${ZB}
  <div id="nw" style="overflow:hidden;height:68vh;touch-action:none;border-radius:12px;background:#FFFFFF"><svg id="svg" viewBox="0 0 ${W} ${H}" style="display:block">
- <g class="n" onclick="selNode('${c.k}')"><circle cx="${cx}" cy="${cy}" r="26" fill="transparent"/><circle cx="${cx}" cy="${cy}" r="11" fill="${col[c.t]}"/><text x="${cx}" y="${cy-20}" text-anchor="middle" style="font-size:18px;font-weight:700">${cl}</text></g>
+ <g class="n" onclick="selNode('${c.k}')"><circle cx="${cx}" cy="${cy}" r="26" fill="transparent"/><circle cx="${cx}" cy="${cy}" r="11" fill="${col[c.t]}"/><text x="${cx}" y="${cy+34}" text-anchor="middle" style="font-size:18px;font-weight:700">${svgLines(c.n,22,cx,cy+34,21)}</text></g>
  ${svg}</svg></div>${signLists(c,ds)}</div><div id="ninfo"></div>`;
  nfit()}
 function net(f){if(f)NF=f;NZ=1;
@@ -512,7 +553,7 @@ function netFocus(k,col,chips,legend){
  const others=c=>c.d.filter(o=>o!=k).map(o=>D[o].n.split(' ')[0]).join(', ');
  const svg=pos.map(p=>{const l=lab(p),o=others(p.c);return `<line class="e" data-a="${k}" data-b="${p.c.k}" x1="${cx}" y1="${cy}" x2="${p.x}" y2="${p.y}" stroke="#B9C2D6" stroke-width="1.5" pointer-events="none"/><line x1="${cx}" y1="${cy}" x2="${p.x}" y2="${p.y}" stroke="transparent" stroke-width="16" style="cursor:pointer" onclick="netLink('${k}','${p.c.k}')"/>
  <g class="n" onclick="selNode('${p.c.k}')"><circle cx="${p.x}" cy="${p.y}" r="18" fill="transparent"/><circle cx="${p.x}" cy="${p.y}" r="8" fill="${col[p.c.t]}" ${o?'stroke="#474B5D" stroke-width="2"':''}/>
- <text x="${l.x}" y="${l.y}" text-anchor="${l.a}" style="font-size:17px">${esc(p.c.n.length>24?p.c.n.slice(0,23)+'.':p.c.n)}</text>${o?`<text x="${l.x}" y="${l.y+16}" text-anchor="${l.a}" style="font-size:13px;fill:#5C6274">also: ${esc(o)}</text>`:''}</g>`}).join('');
+ <text x="${l.x}" y="${l.y}" text-anchor="${l.a}" style="font-size:17px">${svgLines(p.c.n,20,l.x,l.y,17)}</text>${o?`<text x="${l.x}" y="${l.y+16*svgWrap(p.c.n,20).length+2}" text-anchor="${l.a}" style="font-size:13px;fill:#5C6274">also: ${esc(o)}</text>`:''}</g>`}).join('');
  $('#app').innerHTML=`<div class="card"><h2>Network</h2>${chips}${legend}${ZB}
  <div id="nw" style="overflow:hidden;height:68vh;touch-action:none;border-radius:12px;background:#FFFFFF"><svg id="svg" viewBox="-120 0 ${W+240} ${H}" style="display:block">${svg}<g class="n" onclick="selNode('${k}')"><circle cx="${cx}" cy="${cy}" r="42" fill="transparent"/><circle cx="${cx}" cy="${cy}" r="30" fill="${col.disease}"/><text x="${cx}" y="${cy+52}" text-anchor="middle" style="font-size:18px;font-weight:700;fill:#474B5D;stroke:none">${esc(D[k].n)}</text></g></svg></div>${conceptList(items)}</div><div id="ninfo"></div>`;nfit()}
 
@@ -632,8 +673,9 @@ function dtRender(node,depth,st,trail,seen,chip){
 function dtShow(keys,label){
  const ks=dtKeys(keys);
  const tree=dtBuild(ks);
- const body=(ks.length===1?`<div class="dtstep"><span class="src">One disease</span></div>`:'')+dtRender(tree,0,{n:0},[],{});
- $('#dtbody').innerHTML=`<div class="card"><div class="src">${esc(label||'')} · ${ks.length} diseases</div><div class="src" style="margin-top:3px">Yes means the sign is present.</div><div style="position:relative;margin-top:6px"><div class="mspine">${body}</div></div></div>`;
+ const shown=ks.length?ks:(keys||[]).filter(function(k){return !!D[k]});
+ const body=tree.t==='empty'?shown.map(function(k){return `<div class="dtstep"><span style="font-weight:600">${esc(D[k].n)}</span></div>`}).join(''):((ks.length===1?`<div class="dtstep"><span class="src">One disease</span></div>`:'')+dtRender(tree,0,{n:0},[],{}));
+ $('#dtbody').innerHTML=`<div class="card"><div class="src">${esc(label||'')} · ${shown.length} diseases</div><div class="src" style="margin-top:3px">Yes means the sign is present.</div><div style="position:relative;margin-top:6px"><div class="mspine">${body}</div></div></div>`;
  window.scrollTo(0,0)}
 function dtFind(q){
  q=(q||'').toLowerCase();
@@ -842,4 +884,75 @@ go=function(t,a){cur=null;g0(t,a);bar()};
 openDz0=function(k){cur=k;o0(k);bar()};
 window.bfBack=function(){var i=ORD.indexOf(cur);if(i>0){openDz(ORD[i-1]);window.scrollTo(0,0)}};
 window.bfFwd=function(){var i=ORD.indexOf(cur);if(i<ORD.length-1){openDz(ORD[i+1]);window.scrollTo(0,0)}};
-var h=document.querySelector('header');var d=document.createElement('div');d.id='bf';d.innerHTML='<button class="bk" onclick="bfBack()">&#8592; Back</button><button class="fw" onclick="bfFwd()">Next &#8594;</button>';h.appendChild(d);bar();})()</script></body></html>
+var h=document.querySelector('header');var d=document.createElement('div');d.id='bf';d.innerHTML='<button class="bk" onclick="bfBack()">&#8592; Back</button><button class="fw" onclick="bfFwd()">Next &#8594;</button>';h.appendChild(d);bar();})()</script><script>
+/* compare cells recovered from each disease's own sections */
+const CMPX={
+init:{
+skin:{"Definition":"Largest organ: 3000 square inches, 2.7 kg, one third of the blood.","Key points":"Epidermis, dermis, subcutis; protection, heat, sensation, vitamin D, absorption.","Exam hook":"Hyperkeratosis, parakeratosis, acanthosis, spongiosis, acantholysis."},
+les:{"Definition":"Any visible abnormality: initial, secondary or specific.","Key points":"Macule and papule under 1 cm, patch and plaque over 1 cm; vesicle under 1 cm, bulla over 1 cm.","Exam hook":"The scale names it: branny PV, greasy SD, lamellar psoriasis, fish ichthyosis, collarette PR."},
+dx:{"Definition":"History, examination, then Wood's lamp, scraping, patch test, immunofluorescence, biopsy.","Key points":"Wood's lamp: PV golden yellow, erythrasma coral red, tinea capitis green, vitiligo accentuated white.","Exam hook":"Wet lesions creams, dry lesions ointments; fingertip unit about 500 mg."}},
+paps:{
+lp:{"Key sign":"Wickham striae, Koebner, itching, post inflammatory hyperpigmentation.","Mouth / nails":"Mucosa in over half; nails in 10 percent, pterygium unguis most specific."},
+pr:{Lesion:"Herald patch 2 to 4 cm, salmon red, collarette scale, then smaller dull pink patches.",Sites:"Trunk and proximal limbs along cleavage, Christmas tree; face, palms and soles spared.","Key sign":"Herald patch with collarette scale, then the Christmas tree exanthem.","Trigger / link":"HHV 7 or HHV 6 reactivation."},
+prp:{"Mouth / nails":"Mucous membranes spared; nails: subungual hyperkeratosis, splinter haemorrhages."}},
+geno:{
+iv:{"Inheritance / gene":"Autosomal dominant, commonest type, filaggrin defect.",Onset:"After 3 months, childhood.","Spared / favoured":"Body folds spared; extensor aspects worst, coarser on the lower limb.","Key associations":"Atopy and keratosis pilaris; palmoplantar hyperkeratosis.",Histology:"Compact orthokeratosis, reduced granular layer.","Course / prognosis":"Benign, improves with age.",Treatment:"Emollients: paraffin and urea creams, on wet skin after a bath."},
+xli:{"Spared / favoured":"Palms and soles rarely; dirty neck look.","Key associations":"No keratosis pilaris, no atopy increase; cornea and testis.","Course / prognosis":"Changes very little with age.",Treatment:"Emollient and keratolytic."},
+lam:{"Inheritance / gene":"Autosomal recessive.",Onset:"Collodion membrane at birth, peels in 2 to 3 weeks.",Lesion:"Whole surface, thick brown plate like scales about 1 cm.","Spared / favoured":"Nothing spared; palms and soles included.","Key associations":"Palmoplantar hyperkeratosis; ectropion almost always."},
+eb:{"Inheritance / gene":"Simplex dominant intraepidermal, junctional recessive lamina lucida, dystrophic lamina densa and below.",Onset:"At birth in severe recessive dystrophic; otherwise after minor injury.",Lesion:"Blisters at friction sites; mitten deformity and contractures in dystrophic.","Spared / favoured":"Friction sites favoured; mucosa and internal organs in some subtypes.","Key associations":"Contractures, claw hands, high risk of squamous cell carcinoma in recessive dystrophic.",Histology:"Split level: intraepidermal simplex, lamina lucida junctional, lamina densa dystrophic.","Course / prognosis":"Simplex heals without scarring; recessive dystrophic severest, from birth."},
+xp:{"Inheritance / gene":"Autosomal recessive, DNA excision repair genes.",Onset:"First two years, sunburn from birth.",Lesion:"Sunburn, lentigines, mottled hypopigmentation; actinic keratosis then cancer before 10.","Spared / favoured":"Under the chin; anterior eye only.","Key associations":"Photophobia, corneal opacity, ectropion; neural degeneration in 20 percent.","Course / prognosis":"Skin cancer before 10, BCC commonest; 50 fold internal neoplasms."}},
+lep:{
+lepx:{Immunity:"Tuberculoid intact cell mediated immunity, lepromatous depressed, three borderline types.","Skin lesions":"Tuberculoid hypopigmented anaesthetic patch; lepromatous nasal bleeding; borderline annular.",Nerves:"Tuberculoid granuloma follows and fragments the nerve; type 1 reaction: nerves tender.","Smear / histology":"Earlobe smear, red rods on blue; lepromatous: foamy Virchow cells, Grenz zone.","Other features":"Type 1 reversal (borderline, type IV); type 2 ENL (lepromatous, immune complex).",Treatment:"MB: rifampicin, clofazimine, dapsone 12 to 18 months; PB: rifampicin and dapsone 6 to 9 months."}},
+bull:{
+pem:{"Split level":"Suprabasal.","Key sign":"Nikolsky positive, Aesboe-Hansen positive, flaccid bullae.","Antigen / immunity":"Desmoglein 3 and 1; net like intercellular DIF."},
+dh:{"Split level":"Subepidermal at the dermal papillae, rete ridges spared.","Key sign":"Severe itch, neutrophilic microabscess, coeliac disease.","Antigen / immunity":"IgA against transglutaminase."},
+pf:{Lesion:"Superficial blisters becoming scales and crusts, no mouth lesions.","Split level":"Subcorneal, intragranular.","Key sign":"Scales and crusts, no mouth lesions.","Antigen / immunity":"Anti desmoglein 1 only.",Treatment:"Systemic steroid 1 to 2 mg per kg; azathioprine; rituximab."},
+bp:{Lesion:"Tense bullae after an itchy urticarial prodrome, from 60 years.","Split level":"Subepidermal.","Key sign":"Tense bullae, Nikolsky negative, fixed urticarial prodrome.","Antigen / immunity":"BP180 and BP230, eosinophils.",Treatment:"Short course of oral steroids."},
+ssss:{Lesion:"Skin peels in sheets, newborns or elderly with renal derangement.","Split level":"Subcorneal, intragranular.","Key sign":"Superficial split, so the skin peels in sheets.","Antigen / immunity":"Staphylococcal toxin cleaves desmoglein 1, not antibody."},
+bmisc:{Lesion:"Drug induced panepidermal necrosis with subepidermal separation.","Split level":"Subepidermal, deeper than SSSS.","Key sign":"Panepidermal necrosis, few lymphocytes, drug induced.","Antigen / immunity":"Not antibody mediated: drug induced."}},
+bact:{
+imp:{Organism:"S. aureus, group A streptococcus, or both; bullous form is the epidermolytic toxin.",Lesion:"Vesicle and pustule then a golden yellow crust, around nose and mouth.","Key sign":"Golden yellow friable crust, heals in 5 to 10 days without a scar.",Treatment:"Mupirocin or fusidic acid; flucloxacillin or erythromycin if widespread."},
+ecth:{Organism:"S. aureus and group A streptococcus, the deep ulcerative form of impetigo.","Key sign":"Crust removed with difficulty over a purulent ulcer, heals with a scar."},
+fur:{Organism:"S. aureus from the hair follicle; nasal carriers, diabetes, obesity.",Lesion:"Tender nodule 1 to 2 cm becoming a pointing abscess with cellulitis around it.","Key sign":"Throbbing pain, pointing, heals with a scar; carbuncle on the nape.",Complications:"Abscess, surrounding cellulitis, scarring."},
+cell:{Organism:"Streptococcal: cellulitis the subcutis, erysipelas the dermis and upper subcutis.","Key sign":"Erysipelas edge well demarcated and raised, cellulitis diffuse."},
+eryth:{Organism:"Corynebacterium minutissimum, Gram positive rod.","Key sign":"Sharply marginated brown patches in flexures, coral red under Wood's lamp."}},
+para:{
+sca:{Cause:"Sarcoptes scabiei; close contact; the rash is hypersensitivity to 10 to 15 mites.","Key sign":"Nocturnal itch, burrows 7 to 12 mm in webs and wrists, rash far wider than mites.",Treatment:"Permethrin 5 percent overnight, repeat at 7 days; ivermectin 200 micrograms per kg."},
+ped:{Cause:"Lice: capitis, corporis (typhus), pubis (sexual); close contact.",Lesion:"Grey brown insects among the hairs with nits on the shaft.","Key sign":"Itching; cervical or occipital lymphadenopathy."}},
+urg:{
+urt:{Cause:"Idiopathic, autoimmune anti IgE, infection, pseudoallergens, direct mast cell activators.","Key sign":"Pruritic weals with reflex erythema, gone in 1 to 24 hours.",Tests:"Blood count, ESR, CRP; thyroid and antinuclear antibody; autologous serum skin test.",Treatment:"Second generation H1 antihistamine, cetirizine 5 to 10 mg; double then quadruple the dose."},
+ang:{Cause:"Histamine mediated with wheals; bradykinin mediated without: C1 inhibitor deficiency, ACE inhibitors.",Lesion:"Non pitting, non pruritic swelling of face, hands, genitals, mucosa, larynx.","Key sign":"Pain not itch, mucosa involved, resolves in up to 72 hours.",Tests:"C4 and C1 esterase inhibitor level and function if no wheals.",Treatment:"Adrenaline subcutaneously, then antihistamine and steroid; C1 inhibitor for bradykinin."}},
+alo:{
+aa:{Cause:"T cell autoimmune attack on the anagen follicle matrix, pushed into catagen.",Lesion:"Well circumscribed patches of loss, normal skin, exclamation hairs at the margin.","Key sign":"Exclamation mark hairs, yellow and black dots, broken hairs.",Tests:"Hair pull test, trichogram, dermoscopy, SALT score.",Treatment:"Steroids intralesional and topical; minoxidil; JAK inhibitors above 18."},
+hair:{Cause:"Scarring when the follicle is destroyed, non-scarring when not; localized or diffuse.",Lesion:"Loss on the scalp, the whole head or the body; diffuse loss from metabolic and nutritional causes.","Key sign":"Commonest overall is non-scarring androgenetic alopecia."},
+aga:{Cause:"Genetic conversion of terminal hairs into vellus hairs in a pattern.",Lesion:"Men: temporal recession and vertex thinning; women: diffuse crown thinning, wide parting.","Key sign":"Variation in shaft diameter in a pattern, vellus hairs.",Tests:"Clinical: shaft diameter variation, pattern, positive pull test.",Treatment:"Minoxidil 5 percent; finasteride 1 mg daily; dutasteride, latanoprost."},
+te:{Cause:"Trigger 3 months before: androgenetic onset, iron deficiency, stress, postpartum.",Lesion:"Diffuse non-scarring loss, self-limiting over about 6 months.","Key sign":"Diffuse shedding 3 months after the trigger; anagen effluvium sheds suddenly.",Treatment:"Treat the cause, counsel, iron, zinc, protein."},
+ttm:{Cause:"Obsessive compulsive pulling of one's own hair, related to anxiety.",Lesion:"Non-scarring loss, scalp then lashes and brows; Friar Tuck sign.","Key sign":"Friar Tuck sign; broken shafts, black dots, empty orifices.",Tests:"Dermoscopy: broken shafts, black dots, empty orifices."}},
+leuk:{
+vit:{Lesion:"Hypochromic or achromic macules and patches, hair follicle melanocytes possibly involved.","Key sign":"Wood's lamp: bright blue white, sharply cut; Koebner, trichrome, confetti.","Cause / link":"Autoimmune loss of melanocytes, CD8 and interferon gamma; oxidative stress first; 20 percent familial.",Treatment:"Topical steroid or tacrolimus, ruxolitinib; NB-UVB; oral mini pulse; surgery when stable."}},
+syph:{
+syp1:{Lesion:"Single painless indurated coppery papule; firm non tender nodes.",Cause:"Treponema pallidum, sexual; chancre at 18 to 21 days.","Key sign":"Painless indurated chancre, firm nodes, heals without a scar.",Tests:"Dark field; RPR and VDRL positive at 5 to 6 weeks.",Treatment:"Benzathine penicillin intramuscularly."},
+syp2:{Cause:"Spirochetes multiply and spread, 4 to 10 weeks after the chancre.","Key sign":"Not itchy, not vesicular, palms and soles, condylomata lata, mucous patches.",Tests:"RPR and VDRL highest titre; treponemal test to confirm.",Treatment:"Benzathine penicillin; infectious until treated."},
+syp3:{Lesion:"No signs; gumma, cardiovascular 80 to 85 percent, neurosyphilis 5 to 10 percent.",Cause:"Latency with intermittent infectivity; high cellular immunity in tertiary.","Key sign":"No signs, serology reactive; gummatous, cardiovascular, CNS damage later.",Tests:"Serology only: non treponemal follow treatment, treponemal stay positive.",Treatment:"Benzathine penicillin weekly for 3 weeks in late latent; doxycycline."},
+sypt:{Lesion:"Dark field needs a fresh lesion; latent and tertiary have none, so serology decides.",Cause:"Cardiolipin antigen for RPR and VDRL; FTA ABS, TPHA, TPPA, EIA are specific.","Key sign":"RPR and VDRL quantitative and turn negative; treponemal tests positive for life.",Tests:"RPR and VDRL at 5 to 6 weeks, confirm with a treponemal test; follow up 3, 6, 12 months."}},
+ery:{
+ery:{Lesion:"Erythema and scaling over more than 90 percent, a presentation not a disease.","Key sign":"Pruritus 90 percent, lymphadenopathy half, tachycardia 40 percent."}},
+gono:{
+gon:{Lesion:"Burning micturition, profuse yellow green discharge; in women 50 percent asymptomatic.",Cause:"Neisseria gonorrhoeae, Gram negative diplococcus; sexual; incubation 3 to 5 days.","Key sign":"Profuse purulent discharge with burning micturition; cervix the source in women.",Tests:"Smear and culture, Thayer Martin; HIV and syphilis serology.",Treatment:"Ceftriaxone 250 mg intramuscularly once; spectinomycin 2 g specific."}},
+ed:{
+ed:{"Definition and physiology":"Inability to get and keep an erection; nitric oxide raises cGMP, PDE5 breaks it.",Causes:"Psychogenic: sudden onset, morning erections kept. Organic: vascular, neurological, hormonal, drugs.","History and examination":"Sudden onset with morning erections kept means non organic; HbA1c, testosterone, prolactin, TSH.",Tests:"Rigiscan; duplex peak systolic above 30 and end diastolic zero; cavernosometry; biothesiometry.",Treatment:"Risk factors first; PDE5 inhibitors never with nitrites; second line injection, vacuum."}}
+};
+const CMPXN={};for(const _g in CMPX){for(const _d in CMPX[_g]){CMPXN[_d]={};for(const _r in CMPX[_g][_d])CMPXN[_d][canonRow(_r)]=CMPX[_g][_d][_r]}}
+function cmpOrder(ks){
+ try{
+  var tks=dtKeys(ks);
+  if(tks.length<2)return ks;
+  var ord=dtLeaves(dtBuild(tks),[]);
+  var out=ord.slice();
+  ks.forEach(function(k){if(out.indexOf(k)<0)out.push(k)});
+  return out;
+ }catch(e){return ks}
+}
+
+</script>
+</body></html>
