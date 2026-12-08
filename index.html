@@ -274,6 +274,13 @@ td,th{overflow-wrap:break-word}
 }
 
 @media(min-width:760px) and (max-width:1100px){.scroll table.cmpt{font-size:calc(var(--fs)*.82)}.scroll table.cmpt td,.scroll table.cmpt th{padding-left:6px;padding-right:6px}}@media(min-width:760px) and (max-width:899px){.scroll table.cmpt{font-size:calc(var(--fs)*.78)}}
+
+.ddxgrp{margin-bottom:8px}
+.ddxgrp .chip{font-size:12px;padding:5px 10px;white-space:nowrap}
+#ddxchips{display:block;max-height:190px;overflow-y:auto;overflow-x:hidden;border:1px solid var(--line);border-radius:12px;padding:9px;margin-top:10px;background:var(--card2)}
+.ddxr{border-top:1px solid var(--line);padding:10px 0}
+.ddxl{margin-top:5px}
+.ddxf{display:inline-block;font-size:11px;color:var(--warn);border:1px solid var(--line);border-radius:999px;padding:1px 7px;margin-right:6px;vertical-align:1px;background:var(--card)}
 </style><style>#bf{display:flex;gap:8px;padding:6px 12px 2px}#bf button{flex:1;background:#EDE7FA;color:#474B5D;border:1px solid #C9D2E6;border-radius:10px;padding:8px 10px;font-size:14px;font-weight:600}#bf button:disabled{opacity:.35}</style></head><body>
 <header><div class="top"><h1>Dermaj</h1><small id="sub"></small></div>
 <nav id="nav"></nav></header>
@@ -787,11 +794,53 @@ function selNode(id){
  else{const c=CK[id];h=`<div class="card"><h3>${esc(c.n)} <span class="tag">${TNAME[c.t]}</span></h3><p>${esc(c.note)}</p>Linked to: ${c.d.map(dzPill).join('')}<br><br><button class="btn sec" onclick="openC('${id}')">Open in Groups</button></div>`}
  $('#ninfo').innerHTML=h;$('#ninfo').scrollIntoView({behavior:'smooth',block:'nearest'})}
 // ---------- groups
+/* ---------- differential: search by sign or symptom ---------- */
+const DDXSKIP={skin:1,les:1,dx:1,lepx:1,vmisc:1,fgen:1,eczg:1,hair:1,sypt:1};
+let DDXS=null;
+function ddxClean(t){return String(t).replace(/\*\*/g,'').replace(/<span class="hot">/g,'').replace(/<\/span>/g,'').replace(/\s+/g,' ').trim()}
+function ddxSents(t){t=ddxClean(t);const parts=[];let rest=t;
+ while(rest.length){const m=rest.match(/^[\s\S]*?[.!?](?=\s|$)/);
+  if(!m){parts.push(rest.trim());break}
+  parts.push(m[0].trim());rest=rest.slice(m[0].length).trim()}
+ const out=[];for(let i=0;i<parts.length;i++){const x=parts[i];if(!x)continue;
+  if(x.length<30&&i+1<parts.length){parts[i+1]=x+' '+parts[i+1]}else out.push(x)}
+ return out.filter(x=>x&&x.length>12)}
+function ddxToks(x){return new Set(x.toLowerCase().replace(/[^a-z0-9 ]/g,' ').split(/\s+/).filter(w=>w.length>3))}
+function ddxNear(a,b){let i=0;a.forEach(w=>{if(b.has(w))i++});const u=a.size+b.size-i;return u?i/u:0}
+function ddxBuild(){if(DDXS)return DDXS;const rows=[],seen={},kept={};
+ Object.keys(D).forEach(k=>{if(DDXSKIP[k])return;const v=D[k];
+  const add=(sec,txt)=>ddxSents(txt).forEach(x=>{const key=x.toLowerCase().replace(/[^a-z0-9 ]/g,'').slice(0,80);if(seen[key])return;seen[key]=1;
+   const tk=ddxToks(x);const list=kept[k]=kept[k]||[];
+   if(list.some(o=>ddxNear(o,tk)>0.65))return;
+   list.push(tk);rows.push({k:k,sec:sec,txt:x})});
+  Object.entries(v.rb||{}).forEach(([sec,items])=>{(Array.isArray(items)?items:[items]).forEach(it=>add(sec,it))});
+  Object.entries(v.rs||{}).forEach(([sec,txt])=>add(sec,txt));
+  Object.entries(v.rows||{}).forEach(([sec,txt])=>{const rb=v.rb||{},rs=v.rs||{};if(!rb[sec]&&!rs[sec])add(sec,txt)});
+  (v.hot||[]).forEach(x=>add('In pocket',x));
+  (v.bc||[]).forEach(x=>add('Beside clue',x));
+  (v.tb||[]).forEach(t=>{if(t&&t.r)(t.r||[]).forEach(row=>{if(Array.isArray(row)&&row.length)add(t.h||'Table',row.join('; '))})});
+ });
+ DDXS=rows;return rows}
+function ddxChips(){const box=document.getElementById('ddxchips');if(!box)return;
+ box.innerHTML=['sign','histology','trigger','treatment'].map(t=>{const items=C.filter(c=>c.t==t);if(!items.length)return '';
+  return '<div class="ddxgrp"><span class="src">'+esc(TNAME[t])+'</span><br>'+items.map(c=>'<span class="chip" onclick="ddxPick(this.textContent)">'+esc(c.n)+'</span>').join(' ')+'</div>'}).join('')}
+function ddxPick(t){const q=document.getElementById('ddxq');if(!q)return;q.value=t;ddxRun()}
+function ddxRun(){const el=document.getElementById('ddxq');if(!el)return;const out=document.getElementById('ddxout');if(!out)return;const q=el.value.trim();
+ if(q.length<2){out.innerHTML='<p class="src">Type a sign or a symptom, or tap a term above. Every line comes from the disease page itself.</p>';return}
+ const ql=q.toLowerCase();const S=ddxBuild();const by={};S.forEach(s=>{if(s.txt.toLowerCase().indexOf(ql)>-1){(by[s.k]=by[s.k]||[]).push(s)}});
+ const keys=Object.keys(by).sort((a,b)=>D[a].n.localeCompare(D[b].n));
+ if(!keys.length){out.innerHTML='<p class="src">Nothing in the app carries that word.</p>';return}
+ let h='<p class="src" style="margin-top:12px"><b>'+keys.length+'</b> '+(keys.length==1?'disease carries':'diseases carry')+' this</p>';
+ keys.forEach(k=>{const list=by[k].slice(0,2);
+  h+='<div class="ddxr"><div>'+dzPill(k)+' <span class="src">'+esc(chOf(k))+'</span></div>'+
+     list.map(s=>'<div class="ddxl"><span class="ddxf">'+esc(s.sec)+'</span>'+mk(s.txt,q)+'</div>').join('')+'</div>'});
+ out.innerHTML=h}
 function grp(sel){
  let h=`<div class="card"><h2>Groups</h2><div class="row" style="margin-top:10px"><button class="btn" onclick="go('net')">Network map</button></div></div>`;
+ h+=`<div class="card"><h2>Differential: sign or symptom</h2><input id="ddxq" class="sbox" type="search" placeholder="itch, silvery scale, Auspitz, hypopigmented..." oninput="ddxRun()" autocomplete="off"><div id="ddxchips"></div><div id="ddxout"></div></div>`;
  if(sel&&CK[sel]){const c=CK[sel];h+=`<div class="card" style="border-color:var(--ac)"><h3>${esc(c.n)} <span class="tag">${TNAME[c.t]}</span></h3><p>${esc(c.note)}</p>${c.d.map(dzPill).join('')}</div>`}
  Object.entries(TYPES).forEach(([t,lab])=>{h+=`<div class="card"><h3>${lab}</h3>${C.filter(c=>c.t==t).map(c=>`<div class="lk" style="margin:8px 0"><b style="color:var(--tx);cursor:pointer" onclick="openC('${c.k}')">${esc(c.n)}</b> &rarr; ${c.d.map(k=>`<span style="color:var(--ac);cursor:pointer" onclick="openDz('${k}')">${D[k].n}</span>`).join(', ')}${c.note?`<div style="margin-top:3px">${hl(c.note)}</div>`:''}</div>`).join('')}</div>`});
- $('#app').innerHTML=h}
+ $('#app').innerHTML=h;ddxChips();ddxRun()}
 
 let NG='psoriasis',NG2='all';
 function night(k){let G=k||NG2||'all';if(G&&D[G])G=D[G].g;if(!G)G='all';NG2=G;
