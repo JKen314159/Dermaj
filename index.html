@@ -1500,18 +1500,26 @@ function draw2(){const c=F.list[F.i];
 // ---------- study plan
 function planOf(){S.plan=S.plan||{};if(typeof S.plan.exam!=='string')S.plan.exam='';S.plan.done=S.plan.done||{};S.plan.weak=S.plan.weak||{};return S.plan}
 function planChaps(){var out=[];Object.keys(GN).forEach(function(k){var dz=Object.keys(D).filter(function(x){return D[x].g===k});if(dz.length)out.push({k:k,n:GN[k],dz:dz})});return out}
-function planSetExam(v){var P=planOf();P.exam=v||'';save();stats()}
+let PADJ=false;
+function planSetExam(v){var P=planOf();P.exam=v||'';PADJ=false;save();stats()}
 function planToggle(kind,k){var P=planOf();var o=(kind==='done')?P.done:P.weak;if(o[k]){delete o[k]}else{o[k]=1}save();stats()}
 function planClear(){if(!confirm('Clear the study plan?'))return;S.plan={exam:'',done:{},weak:{}};save();stats()}
 function planTick(){
   var el=document.getElementById('ptimer');
   if(!el){if(window.__pt){clearInterval(window.__pt);window.__pt=null}return}
+  if(typeof PADJ!=='undefined'&&PADJ)return;
+  var ae=document.activeElement;
+  if(ae&&ae.tagName&&/^(INPUT|SELECT|TEXTAREA)$/.test(ae.tagName))return;
   var P=planOf();if(!P.exam)return;
+  el.innerHTML=planTimeHTML();
+}
+function planTimeHTML(){
+  var P=planOf();if(!P.exam)return '';
   var t=new Date(P.exam).getTime()-Date.now();
-  if(isNaN(t))return;
-  if(t<=0){el.innerHTML='<b>0</b> days';return}
+  if(isNaN(t))return '';
+  if(t<=0)return '<b>0</b> days';
   var d=Math.floor(t/864e5),h=Math.floor(t%864e5/36e5),m=Math.floor(t%36e5/6e4),s=Math.floor(t%6e4/1e3);
-  el.innerHTML=d>0
+  return d>0
     ?'<b>'+d+'</b> days <b>'+h+'</b> h <b>'+m+'</b> m'
     :'<b>'+h+'</b> h <b>'+m+'</b> m <b>'+s+'</b> s';
 }
@@ -1560,8 +1568,11 @@ function stats(){
     const perDay=left.length?Math.max(1,Math.ceil(left.length/daysLeft)):0;
     const ordered=left.slice().sort(function(x,y){return (P.weak[y.k]?1:0)-(P.weak[x.k]?1:0)});
     const today=ordered.slice(0,perDay);
-    h+='<div class="card"><h2>Study plan</h2><div id="ptimer" class="ptime">...</div>'
+    h+='<div class="card"><h2>Study plan</h2><div id="ptimer" class="ptime">'+(PADJ?planTimeHTML():'...')+'</div>'
       +'<p class="src">until your exam &middot; '+new Date(P.exam).toLocaleString(undefined,{weekday:'short',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})+'</p>'
++'<div style="margin-top:8px">'+(PADJ
+  ? '<label class="plab">New exam date and time</label><input type="datetime-local" class="pin" value="'+P.exam+'" onchange="planSetExam(this.value)"> <button class="btn sec" style="padding:8px 14px;font-size:13px;margin-top:8px" onclick="PADJ=false;stats()">Cancel</button>'
+  : '<button class="btn sec" style="width:100%;padding:12px 16px;font-size:15px" onclick="PADJ=true;stats()">Adjust the exam date</button>')+'</div>'
       +'<div class="pbar"><i style="width:'+Math.round(doneN/chs.length*100)+'%"></i></div>'
       +'<p class="src">'+doneN+' of '+chs.length+' chapters done</p></div>';
     if(!left.length){
@@ -1585,7 +1596,7 @@ function stats(){
     +'<button class="btn sec" onclick="planClear()">Clear study plan</button></div>';
   $('#app').innerHTML=h;
   if(window.__pt){clearInterval(window.__pt);window.__pt=null}
-  if(P.exam){planTick();window.__pt=setInterval(planTick,1000)}
+  if(P.exam){planTick();if(!PADJ)window.__pt=setInterval(planTick,1000)}
 }
 
 nav();dzList();
